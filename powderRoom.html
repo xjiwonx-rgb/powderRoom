@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>지원이네 파우더룸</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Pretendard', 'Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen pb-28 selection:bg-pink-100">
+
+    <!-- 상단 헤더 -->
+    <header class="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-slate-200/80">
+        <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-pink-500 text-white flex items-center justify-center shadow-sm">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-tight text-slate-900 leading-none">지원이네 파우더룸</h1>
+                    <p class="text-xs text-slate-500 mt-1" id="totalCountText">총 0개의 뷰티템 보관 중</p>
+                </div>
+            </div>
+            <div class="flex bg-slate-100 p-1 rounded-xl border border-slate-200/60 shrink-0">
+                <button id="btnViewOverview" onclick="switchView('overview')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm flex items-center gap-1.5 whitespace-nowrap">
+                    <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                    <span>한눈에 보기</span>
+                </button>
+                <button id="btnViewList" onclick="switchView('list')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5 whitespace-nowrap">
+                    <i data-lucide="list-filter" class="w-3.5 h-3.5"></i>
+                    <span>상세 목록</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 pt-5 space-y-5">
+
+        <!-- 사용기한 임박 제품 배너 -->
+        <section id="urgentBanner" class="hidden rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 p-4 shadow-sm">
+            <div class="flex items-start gap-3">
+                <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 mt-0.5">
+                    <i data-lucide="alert-circle" class="w-5 h-5"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-amber-900">사용기한 임박 알림 (3일 이내)</h2>
+                        <span id="urgentCountBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-amber-200/70 text-amber-800">0개</span>
+                    </div>
+                    <div id="urgentItemsContainer" class="mt-2.5 flex gap-2 overflow-x-auto pb-1"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 접이식 제품 입력 폼 -->
+        <section id="addFormContainer" class="hidden rounded-2xl bg-white border border-slate-200 p-5 shadow-md">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
+                    <i data-lucide="shopping-bag" class="w-4 h-4 text-pink-500"></i>
+                    새 뷰티템 등록
+                </h3>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="openBarcodeScanner()" class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95">
+                        <i data-lucide="camera" class="w-4 h-4"></i>
+                        <span>AI 사진 인식</span>
+                    </button>
+                    <button type="button" onclick="toggleAddForm()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <form id="addIngredientForm" onsubmit="handleAddIngredient(event)" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-1">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">제품 이름 *</label>
+                        <input type="text" id="inputName" required placeholder="예: 수분크림, 립틴트, 쿠션" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500/20 focus:border-pink-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">용량 / 호수 *</label>
+                        <input type="text" id="inputQuantity" required placeholder="예: 50ml, 21호, 3.5g" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500/20 focus:border-pink-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">갯수 (선택)</label>
+                        <input type="text" id="inputCount" placeholder="예: 2개, 리필 1개" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500/20 focus:border-pink-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-xs font-semibold text-slate-600">보관 위치 *</label>
+                            <button type="button" onclick="toggleAddLocationBox()" class="text-[11px] font-bold text-pink-600 hover:text-pink-700">+ 추가 / 삭제</button>
+                        </div>
+                        <div class="relative">
+                            <select id="inputLocation" class="w-full appearance-none pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-pink-500/20 focus:border-pink-500"></select>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+                        </div>
+                        <div id="addLocationBox" class="hidden mt-2 space-y-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                            <div class="flex gap-1.5">
+                                <input type="text" id="newLocationEmoji" placeholder="💄" maxlength="2" class="w-12 text-center px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:border-pink-500">
+                                <input type="text" id="newLocationName" placeholder="예: 파우치, 욕실 선반" class="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:border-pink-500">
+                                <button type="button" onclick="addCustomLocation()" class="px-3 py-1.5 rounded-lg bg-pink-500 text-white text-xs font-semibold shrink-0">추가</button>
+                            </div>
+                            <div id="locationManageList" class="flex flex-wrap gap-1.5 pt-1 border-t border-slate-200/70"></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-xs font-semibold text-slate-600">제품류 선택</label>
+                            <button type="button" onclick="toggleAddCategoryBox()" class="text-[11px] font-bold text-pink-600 hover:text-pink-700">+ 추가 / 삭제</button>
+                        </div>
+                        <div class="relative">
+                            <select id="inputEmoji" class="w-full appearance-none pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-pink-500/20 focus:border-pink-500"></select>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+                        </div>
+                        <div id="addCategoryBox" class="hidden mt-2 space-y-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                            <div class="flex gap-1.5">
+                                <input type="text" id="newCategoryEmoji" placeholder="💅" maxlength="2" class="w-12 text-center px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:border-pink-500">
+                                <input type="text" id="newCategoryName" placeholder="예: 네일/소품" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:border-pink-500">
+                                <button type="button" onclick="addCustomCategory()" class="px-3 py-1.5 rounded-lg bg-pink-500 text-white text-xs font-semibold shrink-0">추가</button>
+                            </div>
+                            <div id="categoryManageList" class="flex flex-wrap gap-1.5 pt-1 border-t border-slate-200/70"></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1.5">사용기한 (개봉 후 포함) *</label>
+                        <input type="date" id="inputExpiry" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500/20 focus:border-pink-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">성분 / 사용감 메모 (AI 자동 입력 가능)</label>
+                    <textarea id="inputNotes" rows="2" placeholder="예: 피부타입, 발색, 성분, 개봉일 메모 등" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-pink-500/20 focus:border-pink-500 resize-none"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5">사용 만족도 / 재구매 의사 (선택)</label>
+                    <div class="grid grid-cols-4 gap-2" id="addRatingButtons">
+                        <button type="button" onclick="selectAddRating('none')" data-add-rate="none" class="add-rate-btn py-2 px-2 rounded-xl border border-slate-900 bg-slate-900 text-white text-xs font-semibold transition-all">미평가</button>
+                        <button type="button" onclick="selectAddRating('thumb')" data-add-rate="thumb" class="add-rate-btn py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold transition-all">👍 좋아요</button>
+                        <button type="button" onclick="selectAddRating('heart')" data-add-rate="heart" class="add-rate-btn py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold transition-all">❤️ 인생템</button>
+                        <button type="button" onclick="selectAddRating('dislike')" data-add-rate="dislike" class="add-rate-btn py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold transition-all">👎 비추천</button>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="toggleAddForm()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">취소</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-pink-500 hover:bg-pink-600 text-white shadow-sm">파우더룸에 넣기</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- 한눈에 보기 (칸별 타일 뷰) -->
+        <section id="overviewSection" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="compartmentsGrid"></div>
+        </section>
+
+        <!-- 상세 목록 화면 -->
+        <section id="listSection" class="hidden space-y-4">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+                <div class="relative">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="searchInput" oninput="renderApp()" placeholder="제품명으로 검색해 보세요..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-pink-500/20 focus:border-pink-500">
+                </div>
+                <div class="flex items-center gap-2 overflow-x-auto pb-1" id="filterChips"></div>
+            </div>
+            <div id="detailedListGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </section>
+
+        <!-- 나만의 뷰티 맞춤 추천 영역 -->
+        <section id="tasteRecommendSection" class="rounded-2xl bg-gradient-to-r from-rose-50/80 via-pink-50/60 to-indigo-50/60 border border-rose-200/70 p-4 shadow-2xs">
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                        <i data-lucide="heart" class="w-4 h-4 fill-rose-500"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-900">나만의 뷰티 맞춤 추천</h2>
+                        <p class="text-[11px] text-slate-500" id="tasteSummarySubtext">하트·따봉으로 만족도를 기록하면 재구매·루틴을 추천해요</p>
+                    </div>
+                </div>
+                <button onclick="rotateTasteRecommendation()" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200/80 flex items-center gap-1 shrink-0 active:scale-95">
+                    <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                    <span>다른 추천</span>
+                </button>
+            </div>
+            <div id="tasteRecommendContent" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </section>
+
+    </main>
+
+    <!-- 하단 플로팅 액션 메뉴 (5개 버튼) -->
+    <nav aria-label="빠른 실행 플로팅 메뉴" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-lg">
+        <div class="bg-slate-900/95 backdrop-blur-md text-white p-1.5 rounded-2xl shadow-xl border border-slate-700/80 grid grid-cols-5 gap-1">
+            <button onclick="toggleAddForm()" class="py-2 px-1 rounded-xl hover:bg-slate-800 active:scale-95 transition-all flex flex-col items-center justify-center gap-1">
+                <i data-lucide="plus-circle" class="w-4 h-4 text-pink-400"></i>
+                <span class="text-[10px] font-semibold leading-none whitespace-nowrap">제품 담기</span>
+            </button>
+            <button onclick="openWishListModal()" class="py-2 px-1 rounded-xl hover:bg-slate-800 active:scale-95 transition-all flex flex-col items-center justify-center gap-1">
+                <i data-lucide="clipboard-list" class="w-4 h-4 text-amber-400"></i>
+                <span class="text-[10px] font-semibold leading-none whitespace-nowrap">위시리스트</span>
+            </button>
+            <button onclick="openRecipeModal()" class="py-2 px-1 rounded-xl bg-gradient-to-r from-pink-500 to-indigo-500 hover:from-pink-400 hover:to-indigo-400 active:scale-95 transition-all flex flex-col items-center justify-center gap-1 shadow-xs">
+                <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
+                <span class="text-[10px] font-semibold leading-none whitespace-nowrap">루틴 추천</span>
+            </button>
+            <button onclick="openPriceWatchModal()" class="py-2 px-1 rounded-xl hover:bg-slate-800 active:scale-95 transition-all flex flex-col items-center justify-center gap-1">
+                <i data-lucide="tag" class="w-4 h-4 text-rose-400"></i>
+                <span class="text-[10px] font-semibold leading-none whitespace-nowrap">최저가</span>
+            </button>
+            <button onclick="openOptionsModal()" class="py-2 px-1 rounded-xl hover:bg-slate-800 active:scale-95 transition-all flex flex-col items-center justify-center gap-1 relative">
+                <div class="relative">
+                    <i data-lucide="settings" class="w-4 h-4 text-slate-300"></i>
+                    <span id="apiKeyStatusDot" class="hidden w-2 h-2 rounded-full bg-emerald-400 absolute -top-0.5 -right-1"></span>
+                </div>
+                <span class="text-[10px] font-semibold leading-none whitespace-nowrap">옵션</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- 제품 상세 수정 & 사용 완료 모달 -->
+    <div id="editModal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <span id="editModalEmoji" class="text-2xl bg-slate-100 w-11 h-11 rounded-2xl flex items-center justify-center">🧴</span>
+                    <div>
+                        <h3 id="editModalTitle" class="font-bold text-lg text-slate-900">제품 이름</h3>
+                        <p id="editModalDday" class="text-xs font-semibold text-pink-600">D-3</p>
+                    </div>
+                </div>
+                <button onclick="closeEditModal()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <input type="hidden" id="editItemId">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1.5">제품명 수정</label>
+                        <input type="text" id="editName" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:border-pink-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1.5">아이콘(제품류) 변경</label>
+                        <div class="relative">
+                            <select id="editEmojiSelect" onchange="document.getElementById('editModalEmoji').textContent = this.value" class="w-full appearance-none pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:border-pink-500"></select>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-2">보관 위치 이동</label>
+                    <div class="grid grid-cols-3 sm:grid-cols-4 gap-2" id="editLocationButtons"></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1.5">용량 / 호수</label>
+                        <input type="text" id="editQuantity" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:border-pink-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-500 mb-1.5">사용기한 수정</label>
+                        <input type="date" id="editExpiry" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:border-pink-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">성분 / 사용감 메모</label>
+                    <textarea id="editNotes" rows="2" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-pink-500 resize-none"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1.5">사용 만족도 표기 (하트·따봉)</label>
+                    <div class="grid grid-cols-4 gap-2" id="editRatingButtons">
+                        <button type="button" onclick="selectEditRating('none')" data-edit-rate="none" class="edit-rate-btn py-2 px-1 rounded-xl border text-xs font-semibold text-center">미평가</button>
+                        <button type="button" onclick="selectEditRating('thumb')" data-edit-rate="thumb" class="edit-rate-btn py-2 px-1 rounded-xl border text-xs font-semibold text-center">👍 좋아요</button>
+                        <button type="button" onclick="selectEditRating('heart')" data-edit-rate="heart" class="edit-rate-btn py-2 px-1 rounded-xl border text-xs font-semibold text-center">❤️ 인생템</button>
+                        <button type="button" onclick="selectEditRating('dislike')" data-edit-rate="dislike" class="edit-rate-btn py-2 px-1 rounded-xl border text-xs font-semibold text-center">👎 비추천</button>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex flex-col gap-2">
+                    <div class="grid grid-cols-2 gap-2">
+                        <a id="editCoupangLink" href="https://www.coupang.com" target="_blank" rel="noopener noreferrer" onclick="updateEditExternalLinks()" class="py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-xs flex items-center justify-center gap-1.5">
+                            <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i><span>쿠팡 최저가</span>
+                        </a>
+                        <a id="editFallcentLink" href="https://fallcent.com" target="_blank" rel="noopener noreferrer" onclick="updateEditExternalLinks()" class="py-2.5 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-semibold text-xs flex items-center justify-center gap-1.5">
+                            <i data-lucide="trending-down" class="w-3.5 h-3.5"></i><span>폴센트 추이</span>
+                        </a>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" onclick="consumeIngredient()" class="py-2.5 px-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold text-xs flex items-center justify-center gap-1 whitespace-nowrap">
+                            <i data-lucide="check-circle-2" class="w-3.5 h-3.5 shrink-0"></i><span>다 썼어요</span>
+                        </button>
+                        <button type="button" onclick="deleteIngredient()" class="py-2.5 px-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-xs flex items-center justify-center gap-1 whitespace-nowrap">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5 shrink-0"></i><span>삭제하기</span>
+                        </button>
+                        <button type="button" onclick="saveEditIngredient()" class="py-2.5 px-1 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs flex items-center justify-center whitespace-nowrap">수정저장</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 위시리스트(쇼핑 메모) 모달 -->
+    <div id="wishListModal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-slate-100 max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                        <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-lg text-slate-900">위시리스트 메모</h3>
+                        <p class="text-xs text-slate-500">사고 싶은 뷰티템이나 쇼핑 메모를 적어두세요</p>
+                    </div>
+                </div>
+                <button onclick="closeWishListModal()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="py-4 flex-1 overflow-y-auto space-y-3">
+                <form onsubmit="handleAddWishItem(event)" class="flex gap-2">
+                    <input type="text" id="wishInputText" required placeholder="예: 쿠션 리필, 립밤, 화장솜..." class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500">
+                    <button type="submit" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0">추가</button>
+                </form>
+                <div id="wishListContainer" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 최저가 트래커 모달 -->
+    <div id="priceWatchModal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-xl border border-slate-100 max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                        <i data-lucide="trending-down" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-lg text-slate-900">관심 뷰티템 최저가 트래커</h3>
+                        <p class="text-xs text-slate-500">쿠팡·폴센트 앱 연동 및 시세 조회</p>
+                    </div>
+                </div>
+                <button onclick="closePriceWatchModal()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="py-4 overflow-y-auto flex-1 space-y-4">
+                <form onsubmit="handleAddWatchItem(event)" class="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full">
+                    <input type="text" id="watchInputName" required placeholder="상품명 (예: 수분크림)" class="min-w-0 flex-1 basis-32 px-3 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-rose-500">
+                    <input type="number" id="watchTargetPrice" placeholder="목표가(원)" class="min-w-0 w-24 px-2.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-rose-500">
+                    <button type="submit" class="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0">등록</button>
+                </form>
+                <div id="watchListContainer" class="space-y-2.5"></div>
+                <div id="aiPriceResultBox" class="hidden bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-xs text-slate-700 leading-relaxed"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI 뷰티 루틴 추천 모달 -->
+    <div id="recipeModal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-xl border border-slate-100 max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-pink-50 text-pink-600 flex items-center justify-center">
+                        <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-lg text-slate-900">AI 뷰티 루틴 추천</h3>
+                        <p class="text-xs text-slate-500">사용기한 임박 제품을 우선으로 루틴을 추천해요</p>
+                    </div>
+                </div>
+                <button onclick="closeRecipeModal()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="py-4 overflow-y-auto flex-1 space-y-4">
+                <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/70">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-xs font-bold text-slate-700">AI에게 보낼 파우더룸 제품 현황</span>
+                        <button onclick="copyPromptText()" class="text-xs font-semibold text-pink-600 flex items-center gap-1 bg-pink-50 px-2.5 py-1 rounded-lg">
+                            <i data-lucide="copy" class="w-3 h-3"></i><span>질문 복사하기</span>
+                        </button>
+                    </div>
+                    <p id="recipePromptPreview" class="text-xs text-slate-600 leading-relaxed bg-white p-2.5 rounded-xl border border-slate-100"></p>
+                </div>
+                <div id="recipeResultArea" class="min-h-[140px] flex flex-col justify-center"></div>
+            </div>
+            <div class="pt-3 border-t border-slate-100 flex gap-2 shrink-0">
+                <button onclick="fetchRecipeRecommendation()" id="btnRegenerateRecipe" class="flex-1 py-3 rounded-xl bg-pink-500 hover:bg-pink-600 text-white font-semibold text-sm flex items-center justify-center gap-2">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i><span>루틴 다시 추천받기</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 옵션 / Firebase 동기화 / 스냅샷 백업 / 엑셀 / 초기화 모달 -->
+    <div id="apiKeyModal" class="fixed inset-0 z-50 hidden bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+                        <i data-lucide="settings" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base text-slate-900">앱 옵션 및 데이터 관리</h3>
+                        <p class="text-[11px] text-slate-500">AI 키 · 클라우드 동기화 · 백업 · 초기화</p>
+                    </div>
+                </div>
+                <button onclick="closeOptionsModal()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-5 text-xs text-slate-600">
+                <!-- 1. Gemini API 키 -->
+                <div class="space-y-2">
+                    <div class="flex items-center gap-1.5 font-bold text-slate-800">
+                        <i data-lucide="key-round" class="w-3.5 h-3.5 text-amber-500"></i>
+                        <span>Gemini AI API 키 설정</span>
+                    </div>
+                    <input type="password" id="customApiKeyInput" placeholder="AIzaSy... 로 시작하는 키 입력" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-pink-500">
+                    <div class="flex items-center justify-between pt-0.5">
+                        <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-blue-600 font-semibold hover:underline flex items-center gap-1">
+                            <span>무료 키 발급</span><i data-lucide="external-link" class="w-3 h-3"></i>
+                        </a>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="clearCustomApiKey()" class="px-3 py-1.5 rounded-xl text-slate-500 hover:bg-slate-100 font-semibold">삭제</button>
+                            <button type="button" onclick="saveCustomApiKey()" class="px-3.5 py-1.5 rounded-xl bg-slate-900 text-white font-semibold hover:bg-slate-800">저장</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Firebase 실시간 동기화 (미연결 시 폰 로컬 자동 사용) -->
+                <div class="pt-4 border-t border-slate-100 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-1.5 font-bold text-slate-800">
+                            <i data-lucide="cloud" class="w-3.5 h-3.5 text-sky-500"></i>
+                            <span>클라우드 동기화 (선택)</span>
+                        </div>
+                        <span id="cloudSyncBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">폰 로컬 저장</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 leading-relaxed">
+                        Firebase 주소를 넣으면 <b>클라우드</b>에 실시간 저장되며, 비워두면 <b>폰 로컬</b>에만 자동 저장됩니다.
+                    </p>
+                    <input type="url" id="cloudDbUrlInput" placeholder="https://내프로젝트-default-rtdb.firebaseio.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-sky-500">
+                    <div class="flex justify-end gap-1.5">
+                        <button type="button" onclick="clearCloudDbUrl()" class="px-3 py-1.5 rounded-xl text-slate-500 hover:bg-slate-100 font-semibold">연결 해제</button>
+                        <button type="button" onclick="saveCloudDbUrl()" class="px-3.5 py-1.5 rounded-xl bg-sky-600 text-white font-semibold hover:bg-sky-700">저장 및 동기화</button>
+                    </div>
+                </div>
+
+                <!-- 3. 자동 스냅샷 백업 & 파일 백업 -->
+                <div class="pt-4 border-t border-slate-100 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-1.5 font-bold text-slate-800">
+                            <i data-lucide="history" class="w-3.5 h-3.5 text-emerald-600"></i>
+                            <span>자동 백업 및 복구</span>
+                        </div>
+                        <button type="button" onclick="createSnapshotBackup(true)" class="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">+ 지금 백업</button>
+                    </div>
+                    <p id="backupPolicyText" class="text-[11px] text-slate-500 leading-relaxed">
+                        1시간마다 자동 백업됩니다. (<b>클라우드: 7일 보관</b> / <b>폰 로컬: 12시간 보관</b> 후 자동 삭제)
+                    </p>
+                    <div id="snapshotListContainer" class="max-h-36 overflow-y-auto space-y-1.5"></div>
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button type="button" onclick="exportBackupFile()" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] flex items-center justify-center gap-1">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i><span>백업 파일 저장</span>
+                        </button>
+                        <label class="cursor-pointer py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] flex items-center justify-center gap-1">
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i><span>파일 불러오기</span>
+                            <input type="file" accept=".json" onchange="importBackupFile(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 3-2. 엑셀(CSV) 내보내기 / 템플릿 / 일괄 업로드 -->
+                <div class="pt-4 border-t border-slate-100 space-y-2.5">
+                    <div class="flex items-center gap-1.5 font-bold text-slate-800">
+                        <i data-lucide="sheet" class="w-3.5 h-3.5 text-green-600"></i>
+                        <span>엑셀(CSV) 내보내기 · 일괄 업로드</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 leading-relaxed">
+                        현재 파우더룸 목록을 <b>엑셀(CSV)</b>로 저장하거나, 템플릿에 정리해 한 번에 업로드할 수 있어요.
+                    </p>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" onclick="exportToExcelCsv()" class="py-2 rounded-xl bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 font-semibold text-[10px] flex items-center justify-center gap-1">
+                            <i data-lucide="download" class="w-3 h-3"></i><span>엑셀 저장</span>
+                        </button>
+                        <button type="button" onclick="downloadExcelTemplate()" class="py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[10px] flex items-center justify-center gap-1">
+                            <i data-lucide="file-spreadsheet" class="w-3 h-3"></i><span>템플릿</span>
+                        </button>
+                        <label class="cursor-pointer py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white font-semibold text-[10px] flex items-center justify-center gap-1">
+                            <i data-lucide="upload" class="w-3 h-3"></i><span>엑셀 업로드</span>
+                            <input type="file" accept=".csv" onchange="importFromExcelCsv(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 4. 파우더룸 초기화 -->
+                <div class="pt-4 border-t border-slate-100 space-y-2">
+                    <button type="button" onclick="document.getElementById('resetConfirmBox').classList.toggle('hidden')" class="w-full py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs flex items-center justify-center gap-1.5">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i><span>파우더룸 초기화</span>
+                    </button>
+                    <div id="resetConfirmBox" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 space-y-2">
+                        <p class="text-[11px] font-semibold text-rose-800">모든 뷰티템, 만족도 기록, 위시리스트, 최저가 목록이 비워집니다. 계속할까요?</p>
+                        <div class="flex justify-end gap-2">
+                            <button type="button" onclick="document.getElementById('resetConfirmBox').classList.add('hidden')" class="px-3 py-1.5 rounded-lg bg-white text-slate-600 text-[11px] font-semibold border border-slate-200">취소</button>
+                            <button type="button" onclick="resetAllFridgeData()" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold">초기화 확인</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI 제품·성분표·사용기한 사진 인식 모달 -->
+    <div id="barcodeScannerModal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-slate-100 space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                        <i data-lucide="camera" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base text-slate-900">AI 제품 · 성분표 · 사용기한 인식</h3>
+                        <p class="text-[11px] text-slate-500">사진만 찍으면 정보와 성분을 자동 입력해요</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeBarcodeScanner()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 text-center space-y-3">
+                <p id="scannerStatusText" class="text-xs font-semibold text-slate-700 leading-relaxed">
+                    제품 앞면, 성분표, 또는 사용기한이 보이게<br>아래 버튼으로 사진을 찍거나 선택해 주세요!
+                </p>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="cursor-pointer py-3 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+                        <i data-lucide="camera" class="w-4 h-4"></i><span>카메라 촬영</span>
+                        <input type="file" accept="image/*" capture="environment" onchange="handleImageFileScan(event)" class="hidden">
+                    </label>
+                    <label class="cursor-pointer py-3 px-3 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold flex items-center justify-center gap-1.5">
+                        <i data-lucide="image" class="w-4 h-4"></i><span>앨범 선택</span>
+                        <input type="file" accept="image/*" onchange="handleImageFileScan(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 토스트 메시지 -->
+    <div id="toastMessage" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2">
+        <i data-lucide="info" class="w-4 h-4 text-pink-400"></i>
+        <span id="toastText">알림 메시지</span>
+    </div>
+
+    <script>
+        // --- 1. 기본 데이터 및 상태 (기존 저장소 키 유지) ---
+        const DEFAULT_COMPARTMENTS = [
+            { id: '화장대', name: '화장대', icon: '🪞', desc: '데일리 스킨케어·베이스' },
+            { id: '파우치', name: '파우치', icon: '👛', desc: '수정화장·립·핸드크림' },
+            { id: '욕실선반', name: '욕실선반', icon: '🧴', desc: '클렌징·바디·헤어케어' },
+            { id: '서랍', name: '서랍', icon: '🗄️', desc: '미개봉 쟁여템·리필·샘플' }
+        ];
+        const DEFAULT_CATEGORIES = [
+            { emoji: '🧴', name: '스킨케어' },
+            { emoji: '☀️', name: '선케어/베이스' },
+            { emoji: '💄', name: '립/치크' },
+            { emoji: '👁️', name: '아이메이크업' },
+            { emoji: '🧼', name: '클렌징' },
+            { emoji: '🛁', name: '바디/헤어' },
+            { emoji: '🌸', name: '향수/미스트' },
+            { emoji: '🧰', name: '뷰티툴/기타' }
+        ];
+
+        function getDateOffset(days) {
+            const d = new Date();
+            d.setDate(d.getDate() + days);
+            return d.toISOString().split('T')[0];
+        }
+
+        const LOCAL_SNAPSHOTS_KEY = 'my_fridge_local_snapshots';
+        let cloudSyncTimer = null;
+
+        let COMPARTMENTS = JSON.parse(localStorage.getItem('my_fridge_compartments')) || [...DEFAULT_COMPARTMENTS];
+        let PRODUCT_CATEGORIES = JSON.parse(localStorage.getItem('my_fridge_categories')) || [...DEFAULT_CATEGORIES];
+        let ingredients = JSON.parse(localStorage.getItem('my_fridge_items')) || [
+            { id: '1', name: '히알루론산 수분크림', quantity: '50ml', location: '화장대', emoji: '🧴', expiry: getDateOffset(18), rating: 'heart' },
+            { id: '2', name: '톤업 선크림', quantity: '50ml', location: '화장대', emoji: '☀️', expiry: getDateOffset(12), rating: 'thumb' },
+            { id: '3', name: '벨벳 립틴트 03호', quantity: '3.5g', location: '파우치', emoji: '💄', expiry: getDateOffset(2), rating: 'heart' },
+            { id: '4', name: '약산성 클렌징폼', quantity: '150ml', location: '욕실선반', emoji: '🧼', expiry: getDateOffset(45), rating: 'thumb' },
+            { id: '5', name: '플로럴 오 드 퍼퓸', quantity: '50ml', location: '서랍', emoji: '🌸', expiry: getDateOffset(180), rating: 'heart' }
+        ];
+        let tasteHistory = JSON.parse(localStorage.getItem('my_fridge_taste_history')) || [];
+        let watchItems = JSON.parse(localStorage.getItem('my_fridge_watch_items')) || [
+            { id: 'w1', name: '히알루론산 수분크림', targetPrice: 22000 }
+        ];
+        let wishItems = JSON.parse(localStorage.getItem('my_fridge_wish_items')) || [];
+
+        let currentView = 'overview';
+        let currentFilterLocation = '전체';
+        let selectedEditLocation = '화장대';
+        let selectedAddRating = 'none';
+        let selectedEditRating = 'none';
+        let tasteRecommendOffset = 0;
+
+        // --- 2. 저장 및 유틸 ---
+        function getEffectiveApiKey() { return localStorage.getItem('my_fridge_gemini_api_key') || ''; }
+        function getCloudDbUrl() { return (localStorage.getItem('my_fridge_cloud_db_url') || '').trim().replace(/\/+$/, ''); }
+        function getCloudEndpoint() { const b = getCloudDbUrl(); return b ? `${b}/fridge_sync_data.json` : ''; }
+        function getBackupBaseEndpoint() { const b = getCloudDbUrl(); return b ? `${b}/fridge_backups` : ''; }
+
+        function openOptionsModal() {
+            document.getElementById('customApiKeyInput').value = getEffectiveApiKey();
+            document.getElementById('cloudDbUrlInput').value = getCloudDbUrl();
+            updateApiKeyIndicator();
+            loadSnapshotList();
+            document.getElementById('apiKeyModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+        function closeOptionsModal() { document.getElementById('apiKeyModal').classList.add('hidden'); }
+        function saveCustomApiKey() {
+            const v = document.getElementById('customApiKeyInput').value.trim();
+            if (v) localStorage.setItem('my_fridge_gemini_api_key', v); else localStorage.removeItem('my_fridge_gemini_api_key');
+            updateApiKeyIndicator();
+            showToast('API 키를 저장했어요!');
+        }
+        function clearCustomApiKey() {
+            localStorage.removeItem('my_fridge_gemini_api_key');
+            document.getElementById('customApiKeyInput').value = '';
+            updateApiKeyIndicator();
+            showToast('API 키를 삭제했어요.');
+        }
+
+        function getSnapshotKey(date = new Date()) {
+            const p = n => String(n).padStart(2, '0');
+            return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}_${p(date.getHours())}`;
+        }
+        function formatSnapshotLabel(key) {
+            const [d, h] = key.split('_');
+            return `${d} ${h}:00`;
+        }
+        function getLocalSnapshots() {
+            try { return JSON.parse(localStorage.getItem(LOCAL_SNAPSHOTS_KEY)) || {}; } catch { return {}; }
+        }
+        function pruneLocalSnapshots(snaps) {
+            const cutoff = Date.now() - 12 * 3600 * 1000;
+            const out = {};
+            for (const [k, v] of Object.entries(snaps)) {
+                if ((v?.updatedAt || 0) >= cutoff) out[k] = v;
+            }
+            return out;
+        }
+        async function createSnapshotBackup(force = false) {
+            const key = getSnapshotKey();
+            const base = getBackupBaseEndpoint();
+            const payload = buildBackupPayload();
+            if (!base) {
+                const snaps = pruneLocalSnapshots(getLocalSnapshots());
+                if (!force && snaps[key]) return;
+                snaps[key] = payload;
+                localStorage.setItem(LOCAL_SNAPSHOTS_KEY, JSON.stringify(snaps));
+                if (force) { showToast(`${formatSnapshotLabel(key)} 로컬 백업 완료!`); loadSnapshotList(); }
+                return;
+            }
+            try {
+                if (!force) {
+                    const check = await fetch(`${base}/${key}.json?shallow=true`);
+                    if (await check.json()) return;
+                }
+                await fetch(`${base}/${key}.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const listRes = await fetch(`${base}.json?shallow=true`);
+                const listObj = await listRes.json();
+                if (listObj) {
+                    const cutoff = new Date(Date.now() - 7 * 86400000);
+                    const cutoffKey = getSnapshotKey(cutoff);
+                    for (const k of Object.keys(listObj)) {
+                        if (k < cutoffKey) await fetch(`${base}/${k}.json`, { method: 'DELETE' });
+                    }
+                }
+                if (force) { showToast(`${formatSnapshotLabel(key)} 클라우드 백업 완료!`); loadSnapshotList(); }
+            } catch (e) {}
+        }
+
+        function buildBackupPayload() {
+            return { ingredients, tasteHistory, watchItems, wishItems, compartments: COMPARTMENTS, categories: PRODUCT_CATEGORIES, updatedAt: Date.now() };
+        }
+
+        function saveToStorage(skipCloud = false) {
+            localStorage.setItem('my_fridge_items', JSON.stringify(ingredients));
+            localStorage.setItem('my_fridge_taste_history', JSON.stringify(tasteHistory));
+            localStorage.setItem('my_fridge_watch_items', JSON.stringify(watchItems));
+            localStorage.setItem('my_fridge_wish_items', JSON.stringify(wishItems));
+            localStorage.setItem('my_fridge_compartments', JSON.stringify(COMPARTMENTS));
+            localStorage.setItem('my_fridge_categories', JSON.stringify(PRODUCT_CATEGORIES));
+            if (!skipCloud) pushToCloud();
+        }
+
+        function applyBackupPayload(data) {
+            if (!data) return false;
+            if (Array.isArray(data.ingredients)) ingredients = data.ingredients;
+            if (Array.isArray(data.tasteHistory)) tasteHistory = data.tasteHistory;
+            if (Array.isArray(data.watchItems)) watchItems = data.watchItems;
+            if (Array.isArray(data.wishItems)) wishItems = data.wishItems;
+            if (Array.isArray(data.compartments) && data.compartments.length > 0) COMPARTMENTS = data.compartments;
+            if (Array.isArray(data.categories) && data.categories.length > 0) PRODUCT_CATEGORIES = data.categories;
+            saveToStorage(true);
+            renderLocationControls();
+            renderCategoryControls();
+            renderApp();
+            renderWatchList();
+            renderWishList();
+            return true;
+        }
+
+        let toastTimeout;
+        function showToast(msg) {
+            const toast = document.getElementById('toastMessage');
+            document.getElementById('toastText').textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => toast.classList.add('hidden'), 2600);
+        }
+
+        function updateApiKeyIndicator() {
+            const dot = document.getElementById('apiKeyStatusDot');
+            if (dot) dot.classList.toggle('hidden', !getEffectiveApiKey() && !getCloudDbUrl());
+            const badge = document.getElementById('cloudSyncBadge');
+            if (badge) {
+                if (getCloudDbUrl()) {
+                    badge.textContent = '클라우드 연결됨';
+                    badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700';
+                } else {
+                    badge.textContent = '폰 로컬 저장';
+                    badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500';
+                }
+            }
+        }
+
+        // --- 3. 보관 구역 / 제품류 커스텀 추가 · 삭제 ---
+        function renderLocationControls() {
+            const select = document.getElementById('inputLocation');
+            if (select) {
+                const prev = select.value;
+                select.innerHTML = COMPARTMENTS.map(c => `<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
+                if (COMPARTMENTS.some(c => c.id === prev)) select.value = prev;
+            }
+            const chips = document.getElementById('filterChips');
+            if (chips) {
+                const allBtn = `<button onclick="setLocationFilter('전체')" data-loc="전체" class="filter-chip px-3 py-1.5 rounded-xl text-xs font-semibold ${currentFilterLocation === '전체' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'} shrink-0">전체</button>`;
+                chips.innerHTML = allBtn + COMPARTMENTS.map(c => `<button onclick="setLocationFilter('${c.id}')" data-loc="${c.id}" class="filter-chip px-3 py-1.5 rounded-xl text-xs font-semibold ${currentFilterLocation === c.id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'} shrink-0">${c.icon} ${c.name}</button>`).join('');
+            }
+            const editBtns = document.getElementById('editLocationButtons');
+            if (editBtns) {
+                editBtns.innerHTML = COMPARTMENTS.map(c => `<button type="button" onclick="selectEditLocation('${c.id}')" data-edit-loc="${c.id}" class="edit-loc-btn py-2 px-1 rounded-xl border text-xs font-semibold text-center truncate">${c.icon} ${c.name}</button>`).join('');
+            }
+            const manageList = document.getElementById('locationManageList');
+            if (manageList) {
+                manageList.innerHTML = COMPARTMENTS.map((c, idx) => `
+                    <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-medium text-slate-700">
+                        <span>${c.icon} ${c.name}</span>
+                        <button type="button" onclick="removeCustomLocation(${idx})" title="삭제" class="text-slate-400 hover:text-rose-500 font-bold leading-none ml-0.5">&times;</button>
+                    </span>
+                `).join('');
+            }
+        }
+
+        function removeCustomLocation(idx) {
+            if (COMPARTMENTS.length <= 1) {
+                showToast('최소 1개의 보관 위치는 남겨두어야 해요.');
+                return;
+            }
+            const removed = COMPARTMENTS.splice(idx, 1)[0];
+            if (currentFilterLocation === removed.id) currentFilterLocation = '전체';
+            renderLocationControls();
+            saveToStorage();
+            renderApp();
+            showToast(`'${removed.icon} ${removed.name}' 보관 위치를 삭제했어요.`);
+        }
+
+        function renderCategoryControls() {
+            const opts = PRODUCT_CATEGORIES.map(c => `<option value="${c.emoji}">${c.emoji} ${c.name}</option>`).join('');
+            const addSel = document.getElementById('inputEmoji');
+            if (addSel) { const p = addSel.value; addSel.innerHTML = opts; if (p && PRODUCT_CATEGORIES.some(c => c.emoji === p)) addSel.value = p; }
+            const editSel = document.getElementById('editEmojiSelect');
+            if (editSel) { const p = editSel.value; editSel.innerHTML = opts; if (p && PRODUCT_CATEGORIES.some(c => c.emoji === p)) editSel.value = p; }
+            const manageList = document.getElementById('categoryManageList');
+            if (manageList) {
+                manageList.innerHTML = PRODUCT_CATEGORIES.map((c, idx) => `
+                    <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-medium text-slate-700">
+                        <span>${c.emoji} ${c.name}</span>
+                        <button type="button" onclick="removeCustomCategory(${idx})" title="삭제" class="text-slate-400 hover:text-rose-500 font-bold leading-none ml-0.5">&times;</button>
+                    </span>
+                `).join('');
+            }
+        }
+
+        function removeCustomCategory(idx) {
+            if (PRODUCT_CATEGORIES.length <= 1) {
+                showToast('최소 1개의 제품류는 남겨두어야 해요.');
+                return;
+            }
+            const removed = PRODUCT_CATEGORIES.splice(idx, 1)[0];
+            renderCategoryControls();
+            saveToStorage();
+            showToast(`'${removed.emoji} ${removed.name}' 제품류를 삭제했어요.`);
+        }
+
+        function toggleAddLocationBox() { document.getElementById('addLocationBox').classList.toggle('hidden'); }
+        function addCustomLocation() {
+            const icon = document.getElementById('newLocationEmoji').value.trim() || '📍';
+            const name = document.getElementById('newLocationName').value.trim();
+            if (!name || COMPARTMENTS.some(c => c.id === name)) return;
+            COMPARTMENTS.push({ id: name, name, icon, desc: '사용자 추가 구역' });
+            document.getElementById('newLocationEmoji').value = '';
+            document.getElementById('newLocationName').value = '';
+            document.getElementById('addLocationBox').classList.add('hidden');
+            renderLocationControls();
+            document.getElementById('inputLocation').value = name;
+            saveToStorage();
+            renderApp();
+            showToast(`'${icon} ${name}' 보관 구역을 추가했어요!`);
+        }
+
+        function toggleAddCategoryBox() { document.getElementById('addCategoryBox').classList.toggle('hidden'); }
+        function addCustomCategory() {
+            const emoji = document.getElementById('newCategoryEmoji').value.trim() || '🧴';
+            const name = document.getElementById('newCategoryName').value.trim();
+            if (!name) return;
+            PRODUCT_CATEGORIES.push({ emoji, name });
+            document.getElementById('newCategoryEmoji').value = '';
+            document.getElementById('newCategoryName').value = '';
+            document.getElementById('addCategoryBox').classList.add('hidden');
+            renderCategoryControls();
+            document.getElementById('inputEmoji').value = emoji;
+            saveToStorage();
+            showToast(`'${emoji} ${name}' 제품류를 추가했어요!`);
+        }
+
+        // --- 4. 사용기한 및 렌더링 ---
+        function getDaysRemaining(expiryStr) {
+            const t = new Date(); t.setHours(0,0,0,0);
+            const e = new Date(expiryStr); e.setHours(0,0,0,0);
+            return Math.ceil((e - t) / 86400000);
+        }
+        function formatDdayBadge(days) {
+            if (days < 0) return { text: `만료 ${Math.abs(days)}일`, class: 'bg-rose-100 text-rose-700 border-rose-200' };
+            if (days === 0) return { text: 'D-Day', class: 'bg-rose-100 text-rose-700 border-rose-200 font-bold' };
+            if (days <= 3) return { text: `D-${days}`, class: 'bg-amber-100 text-amber-800 border-amber-200 font-bold' };
+            if (days <= 7) return { text: `D-${days}`, class: 'bg-blue-50 text-blue-700 border-blue-200' };
+            return { text: `D-${days}`, class: 'bg-slate-100 text-slate-600 border-slate-200' };
+        }
+        function getSortedIngredients() { return [...ingredients].sort((a,b) => new Date(a.expiry) - new Date(b.expiry)); }
+        function getRatingBadgeHtml(r, compact) {
+            if (r === 'heart') return compact ? `<span class="text-[10px]">❤️</span>` : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">❤️ 인생템</span>`;
+            if (r === 'thumb') return compact ? `<span class="text-[10px]">👍</span>` : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">👍 좋아요</span>`;
+            if (r === 'dislike') return compact ? `<span class="text-[10px]">👎</span>` : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">👎 패스</span>`;
+            return '';
+        }
+
+        function renderApp() {
+            const sorted = getSortedIngredients();
+            document.getElementById('totalCountText').textContent = `총 ${sorted.length}개의 뷰티템 보관 중`;
+
+            const urgent = sorted.filter(i => getDaysRemaining(i.expiry) <= 3);
+            const banner = document.getElementById('urgentBanner');
+            if (urgent.length > 0) {
+                banner.classList.remove('hidden');
+                document.getElementById('urgentCountBadge').textContent = `${urgent.length}개 임박`;
+                document.getElementById('urgentItemsContainer').innerHTML = urgent.map(i => {
+                    const d = getDaysRemaining(i.expiry);
+                    return `<button onclick="openEditModal('${i.id}')" class="shrink-0 flex items-center gap-1.5 bg-white border border-amber-200 px-3 py-1.5 rounded-xl text-xs"><span>${i.emoji}</span><span class="font-semibold">${i.name}</span><span class="font-bold text-rose-600">${d<0?'D+'+Math.abs(d):(d===0?'D-Day':'D-'+d)}</span></button>`;
+                }).join('');
+            } else {
+                banner.classList.add('hidden');
+            }
+
+            renderTasteRecommendations();
+
+            document.getElementById('compartmentsGrid').innerHTML = COMPARTMENTS.map(comp => {
+                const items = sorted.filter(i => i.location === comp.id);
+                const body = items.length ? `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3">${items.map(i => {
+                    const b = formatDdayBadge(getDaysRemaining(i.expiry));
+                    return `<button onclick="openEditModal('${i.id}')" class="text-left p-2.5 rounded-xl border ${getDaysRemaining(i.expiry)<=3?'border-amber-300 bg-amber-50/30':'border-slate-100 bg-slate-50/70'} flex flex-col justify-between"><div class="flex items-center justify-between w-full mb-1"><span>${i.emoji}${getRatingBadgeHtml(i.rating,true)}</span><span class="text-[10px] px-1.5 py-0.5 rounded border ${b.class}">${b.text}</span></div><p class="text-xs font-bold text-slate-800 truncate w-full">${i.name}</p><p class="text-[11px] text-slate-500 truncate w-full">${i.quantity}</p></button>`;
+                }).join('')}</div>` : `<div class="mt-3 py-6 rounded-xl border border-dashed border-slate-200 text-center text-xs text-slate-400">보관 중인 제품이 없어요</div>`;
+                return `<div class="bg-white rounded-2xl border border-slate-200/80 p-4"><div class="flex items-center justify-between pb-2.5 border-b border-slate-100"><div class="flex items-center gap-2"><span class="text-xl">${comp.icon}</span><div><h3 class="font-bold text-sm text-slate-900">${comp.name}</h3><p class="text-[11px] text-slate-400">${comp.desc}</p></div></div><span class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100">${items.length}</span></div>${body}</div>`;
+            }).join('');
+
+            const q = document.getElementById('searchInput').value.trim().toLowerCase();
+            const filtered = sorted.filter(i => (currentFilterLocation==='전체'||i.location===currentFilterLocation) && (!q || i.name.toLowerCase().includes(q)));
+            document.getElementById('detailedListGrid').innerHTML = filtered.length ? filtered.map(i => {
+                const b = formatDdayBadge(getDaysRemaining(i.expiry));
+                return `<div onclick="openEditModal('${i.id}')" class="cursor-pointer bg-white rounded-2xl border border-slate-200/80 p-3.5 flex items-center justify-between gap-3"><div class="flex items-center gap-3 min-w-0"><div class="w-11 h-11 rounded-xl bg-slate-50 flex items-center justify-center text-xl shrink-0">${i.emoji}</div><div class="min-w-0"><div class="flex flex-wrap gap-1"><span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100">${i.location}</span><span class="text-[10px] px-1.5 py-0.5 rounded border ${b.class}">${b.text}</span>${getRatingBadgeHtml(i.rating,false)}</div><h4 class="font-bold text-sm text-slate-900 truncate mt-1">${i.name}</h4><p class="text-xs text-slate-500">${i.quantity} · ~${i.expiry}</p></div></div><i data-lucide="chevron-right" class="w-4 h-4 text-slate-300 shrink-0"></i></div>`;
+            }).join('') : `<div class="col-span-full py-10 bg-white rounded-2xl border border-dashed border-slate-200 text-center text-xs text-slate-400">조건에 맞는 제품이 없습니다.</div>`;
+
+            lucide.createIcons();
+        }
+
+        function switchView(v) {
+            currentView = v;
+            document.getElementById('overviewSection').classList.toggle('hidden', v !== 'overview');
+            document.getElementById('listSection').classList.toggle('hidden', v !== 'list');
+            document.getElementById('btnViewOverview').className = v==='overview' ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm flex items-center gap-1.5' : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 flex items-center gap-1.5';
+            document.getElementById('btnViewList').className = v==='list' ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm flex items-center gap-1.5' : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 flex items-center gap-1.5';
+        }
+        function setLocationFilter(loc) { currentFilterLocation = loc; renderLocationControls(); renderApp(); }
+
+        // --- 5. 제품 등록 / 수정 / 삭제 ---
+        function selectAddRating(r) {
+            selectedAddRating = r;
+            document.querySelectorAll('.add-rate-btn').forEach(b => {
+                b.className = b.dataset.addRate===r ? 'add-rate-btn py-2 px-2 rounded-xl border border-slate-900 bg-slate-900 text-white text-xs font-semibold' : 'add-rate-btn py-2 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold';
+            });
+        }
+        function toggleAddForm() {
+            const c = document.getElementById('addFormContainer');
+            const open = c.classList.contains('hidden');
+            c.classList.toggle('hidden');
+            if (open) {
+                document.getElementById('inputExpiry').value = getDateOffset(180);
+                selectAddRating('none');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+        function syncTasteHistory(name, emoji, rating) {
+            tasteHistory = tasteHistory.filter(h => h.name !== name);
+            if (rating && rating !== 'none') tasteHistory.unshift({ name, emoji, rating, updatedAt: Date.now() });
+        }
+        function handleAddIngredient(e) {
+            e.preventDefault();
+            const name = document.getElementById('inputName').value.trim();
+            const qty = document.getElementById('inputQuantity').value.trim();
+            const cnt = document.getElementById('inputCount').value.trim();
+            const quantity = cnt ? `${qty} (${cnt})` : qty;
+            const location = document.getElementById('inputLocation').value;
+            const emoji = document.getElementById('inputEmoji').value;
+            const expiry = document.getElementById('inputExpiry').value;
+            const notes = document.getElementById('inputNotes').value.trim();
+            if (!name || !qty || !expiry) return;
+            ingredients.push({ id: Date.now().toString(), name, quantity, location, emoji, expiry, notes, rating: selectedAddRating });
+            syncTasteHistory(name, emoji, selectedAddRating);
+            saveToStorage();
+            renderApp();
+            document.getElementById('addIngredientForm').reset();
+            toggleAddForm();
+            showToast(`'${name}' 제품을 ${location}에 넣었어요!`);
+        }
+
+        function openEditModal(id) {
+            const item = ingredients.find(i => i.id === id);
+            if (!item) return;
+            document.getElementById('editItemId').value = item.id;
+            document.getElementById('editModalEmoji').textContent = item.emoji;
+            document.getElementById('editEmojiSelect').value = item.emoji;
+            document.getElementById('editModalTitle').textContent = item.name;
+            document.getElementById('editName').value = item.name;
+            document.getElementById('editQuantity').value = item.quantity;
+            document.getElementById('editExpiry').value = item.expiry;
+            document.getElementById('editNotes').value = item.notes || '';
+            document.getElementById('editModalDday').textContent = `${item.location} · ${formatDdayBadge(getDaysRemaining(item.expiry)).text}`;
+            selectEditLocation(item.location);
+            selectEditRating(item.rating || 'none');
+            updateEditExternalLinks();
+            document.getElementById('editModal').classList.remove('hidden');
+        }
+        function closeEditModal() { document.getElementById('editModal').classList.add('hidden'); }
+        function selectEditLocation(loc) {
+            selectedEditLocation = loc;
+            document.querySelectorAll('.edit-loc-btn').forEach(b => {
+                b.className = b.dataset.editLoc===loc ? 'edit-loc-btn py-2 px-1 rounded-xl border border-pink-500 bg-pink-50 text-pink-700 text-xs font-bold truncate' : 'edit-loc-btn py-2 px-1 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold truncate';
+            });
+        }
+        function selectEditRating(r) {
+            selectedEditRating = r;
+            document.querySelectorAll('.edit-rate-btn').forEach(b => {
+                b.className = b.dataset.editRate===r ? 'edit-rate-btn py-2 px-1 rounded-xl border border-rose-500 bg-rose-50 text-rose-700 text-xs font-bold' : 'edit-rate-btn py-2 px-1 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold';
+            });
+        }
+        function updateEditExternalLinks() {
+            const q = encodeURIComponent(document.getElementById('editName').value.trim() || '화장품');
+            document.getElementById('editCoupangLink').href = `https://www.coupang.com/np/search?component=&q=${q}`;
+            document.getElementById('editFallcentLink').href = `https://fallcent.com/product/search/?from=home_search&keyword=${q}`;
+        }
+        function saveEditIngredient() {
+            const id = document.getElementById('editItemId').value;
+            const idx = ingredients.findIndex(i => i.id === id);
+            if (idx === -1) return;
+            ingredients[idx].name = document.getElementById('editName').value.trim() || ingredients[idx].name;
+            ingredients[idx].emoji = document.getElementById('editEmojiSelect').value || ingredients[idx].emoji;
+            ingredients[idx].location = selectedEditLocation;
+            ingredients[idx].quantity = document.getElementById('editQuantity').value.trim() || ingredients[idx].quantity;
+            ingredients[idx].expiry = document.getElementById('editExpiry').value || ingredients[idx].expiry;
+            ingredients[idx].notes = document.getElementById('editNotes').value.trim();
+            ingredients[idx].rating = selectedEditRating;
+            syncTasteHistory(ingredients[idx].name, ingredients[idx].emoji, selectedEditRating);
+            saveToStorage();
+            renderApp();
+            closeEditModal();
+            showToast('변경사항을 저장했어요.');
+        }
+        function consumeIngredient() {
+            const id = document.getElementById('editItemId').value;
+            ingredients = ingredients.filter(i => i.id !== id);
+            saveToStorage();
+            renderApp();
+            closeEditModal();
+            showToast('사용 완료!');
+        }
+        function deleteIngredient() {
+            const id = document.getElementById('editItemId').value;
+            ingredients = ingredients.filter(i => i.id !== id);
+            saveToStorage();
+            renderApp();
+            closeEditModal();
+            showToast('제품을 삭제했어요.');
+        }
+
+        // --- 6. 뷰티 맞춤 추천 ---
+        function rotateTasteRecommendation() { tasteRecommendOffset++; renderTasteRecommendations(); }
+        function renderTasteRecommendations() {
+            const favs = ingredients.filter(i => i.rating==='heart' || i.rating==='thumb');
+            const c = document.getElementById('tasteRecommendContent');
+            if (!favs.length) {
+                c.innerHTML = `<div class="col-span-full bg-white/80 rounded-xl p-3 text-xs text-slate-500">제품을 눌러 ❤️ 인생템 · 👍 좋아요를 표시해 보세요!</div>`;
+                return;
+            }
+            const p = favs[tasteRecommendOffset % favs.length];
+            c.innerHTML = `<div class="col-span-full bg-white rounded-xl p-3 border border-rose-100 flex items-center justify-between gap-2"><div class="flex items-center gap-2"><span>${p.emoji}</span><div><p class="text-xs font-bold text-slate-900">${p.name}</p><p class="text-[11px] text-slate-500">${p.location}에 ${p.quantity} 보관 중</p></div></div><button onclick="openRecipeModal()" class="px-3 py-1.5 rounded-lg bg-pink-50 text-pink-700 text-xs font-semibold">루틴 추천</button></div>`;
+        }
+
+        // --- 7. 위시리스트 ---
+        function openWishListModal() { document.getElementById('wishListModal').classList.remove('hidden'); renderWishList(); }
+        function closeWishListModal() { document.getElementById('wishListModal').classList.add('hidden'); }
+        function handleAddWishItem(e) {
+            e.preventDefault();
+            const el = document.getElementById('wishInputText');
+            const t = el.value.trim();
+            if (!t) return;
+            wishItems.unshift({ id: 'wish_' + Date.now(), text: t, done: false });
+            el.value = '';
+            saveToStorage();
+            renderWishList();
+        }
+        function toggleWishItem(id) {
+            const item = wishItems.find(w => w.id === id);
+            if (item) { item.done = !item.done; saveToStorage(); renderWishList(); }
+        }
+        function removeWishItem(id) {
+            wishItems = wishItems.filter(w => w.id !== id);
+            saveToStorage();
+            renderWishList();
+        }
+        function renderWishList() {
+            const c = document.getElementById('wishListContainer');
+            if (!c) return;
+            if (!wishItems.length) { c.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">위시리스트가 비어있어요.</p>`; return; }
+            c.innerHTML = wishItems.map(w => `<div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-slate-200 bg-white"><button onclick="toggleWishItem('${w.id}')" class="flex-1 text-left text-sm ${w.done?'line-through text-slate-400':'text-slate-800 font-medium'}">${w.done?'✅':'⬜'} ${w.text}</button><button onclick="removeWishItem('${w.id}')" class="text-slate-400 hover:text-rose-500 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`).join('');
+            lucide.createIcons();
+        }
+
+        // --- 8. 최저가 트래커 ---
+        function openPriceWatchModal() { document.getElementById('priceWatchModal').classList.remove('hidden'); renderWatchList(); }
+        function closePriceWatchModal() { document.getElementById('priceWatchModal').classList.add('hidden'); }
+        function handleAddWatchItem(e) {
+            e.preventDefault();
+            const n = document.getElementById('watchInputName').value.trim();
+            const p = document.getElementById('watchTargetPrice').value;
+            if (!n) return;
+            watchItems.unshift({ id: 'w_' + Date.now(), name: n, targetPrice: p ? parseInt(p, 10) : null });
+            document.getElementById('watchInputName').value = '';
+            document.getElementById('watchTargetPrice').value = '';
+            saveToStorage();
+            renderWatchList();
+        }
+        function removeWatchItem(id) { watchItems = watchItems.filter(w => w.id !== id); saveToStorage(); renderWatchList(); }
+        function renderWatchList() {
+            const c = document.getElementById('watchListContainer');
+            if (!c) return;
+            c.innerHTML = watchItems.length ? watchItems.map(w => {
+                const q = encodeURIComponent(w.name);
+                return `<div class="p-3 rounded-2xl border border-slate-200 bg-white space-y-2"><div class="flex justify-between"><div><h4 class="font-bold text-sm">${w.name}</h4><p class="text-xs text-slate-500">${w.targetPrice?`목표가 ${w.targetPrice.toLocaleString()}원`:'목표가 미설정'}</p></div><button onclick="removeWatchItem('${w.id}')" class="text-slate-400 hover:text-rose-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div><div class="grid grid-cols-2 gap-2"><a href="https://www.coupang.com/np/search?component=&q=${q}" target="_blank" class="py-1.5 rounded-lg bg-rose-50 text-rose-700 text-xs font-semibold text-center">쿠팡 검색</a><a href="https://fallcent.com/product/search/?from=home_search&keyword=${q}" target="_blank" class="py-1.5 rounded-lg bg-sky-50 text-sky-700 text-xs font-semibold text-center">폴센트 추이</a></div></div>`;
+            }).join('') : `<p class="text-xs text-slate-400 text-center py-6">등록된 관심 상품이 없어요.</p>`;
+            lucide.createIcons();
+        }
+
+        // --- 9. AI 뷰티 루틴 추천 & 사진 인식 ---
+        function openRecipeModal() {
+            const list = getSortedIngredients().map(i => `${i.name}(${i.quantity})`).join(', ');
+            document.getElementById('recipePromptPreview').textContent = list ? `내 파우더룸에 [${list}]가 있어. 사용기한 임박 제품을 먼저 쓸 수 있는 스킨케어·메이크업 루틴 3가지를 추천해 줘!` : '파우더룸에 등록된 제품이 없어요.';
+            document.getElementById('recipeModal').classList.remove('hidden');
+            fetchRecipeRecommendation();
+        }
+        function closeRecipeModal() { document.getElementById('recipeModal').classList.add('hidden'); }
+        function copyPromptText() {
+            navigator.clipboard?.writeText(document.getElementById('recipePromptPreview').textContent);
+            showToast('질문을 복사했어요!');
+        }
+        async function fetchRecipeRecommendation() {
+            const area = document.getElementById('recipeResultArea');
+            const apiKey = getEffectiveApiKey();
+            if (!apiKey) {
+                area.innerHTML = `<div class="p-4 rounded-xl bg-amber-50 text-amber-800 text-xs">옵션(⚙️)에서 무료 Gemini API 키를 등록하면 AI 추천을 바로 받을 수 있어요!</div>`;
+                return;
+            }
+            area.innerHTML = `<p class="text-xs text-center text-slate-500 py-8">AI가 루틴을 찾고 있어요...</p>`;
+            const models = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-flash', 'gemini-3-flash-preview'];
+            let lastErr = '';
+            for (const model of models) {
+                try {
+                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: document.getElementById('recipePromptPreview').textContent }] }] })
+                    });
+                    const data = await res.json();
+                    if (!res.ok) {
+                        lastErr = data?.error?.message || `HTTP ${res.status}`;
+                        if (res.status === 429 || res.status === 404) continue;
+                        break;
+                    }
+                    const parts = data?.candidates?.[0]?.content?.parts || [];
+                    const text = parts.filter(p => p.text && !p.thought).map(p => p.text).join('\n').trim() || '추천 결과를 불러오지 못했어요.';
+                    area.innerHTML = `<div class="p-4 rounded-xl bg-pink-50/50 text-xs text-slate-800 whitespace-pre-line leading-relaxed">${text}</div>`;
+                    return;
+                } catch (e) {
+                    lastErr = e.message;
+                }
+            }
+            area.innerHTML = `<p class="text-xs text-rose-600 text-center py-6">API 호출에 실패했습니다: ${lastErr}</p>`;
+        }
+
+        function openBarcodeScanner() { document.getElementById('barcodeScannerModal').classList.remove('hidden'); }
+        function closeBarcodeScanner() { document.getElementById('barcodeScannerModal').classList.add('hidden'); }
+
+        function compressImageToJpeg(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('파일을 읽지 못했습니다.'));
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onerror = () => {
+                        const [h, b64] = String(reader.result).split(',');
+                        resolve({ mime: h.match(/:(.*?);/)?.[1] || 'image/jpeg', b64 });
+                    };
+                    img.onload = () => {
+                        const maxDim = 1280;
+                        let { width, height } = img;
+                        if (width > maxDim || height > maxDim) {
+                            if (width > height) { height = Math.round(height * (maxDim / width)); width = maxDim; }
+                            else { width = Math.round(width * (maxDim / height)); height = maxDim; }
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+                        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                        resolve({ mime: 'image/jpeg', b64: dataUrl.split(',')[1] });
+                    };
+                    img.src = reader.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleImageFileScan(e) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const statusEl = document.getElementById('scannerStatusText');
+            const apiKey = getEffectiveApiKey();
+            if (!apiKey) { showToast('옵션(⚙️)에서 Gemini API 키를 먼저 등록해 주세요!'); e.target.value = ''; return; }
+
+            statusEl.textContent = 'AI가 사진을 분석하고 있어요...';
+            try {
+                const { mime, b64 } = await compressImageToJpeg(file);
+                const models = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-1.5-flash', 'gemini-3-flash-preview'];
+                let res = null;
+                let d = null;
+                let lastErr = '';
+                let triedLogs = [];
+
+                for (const model of models) {
+                    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [
+                                { text: '사진 속 화장품/뷰티 제품 정보를 JSON으로만 반환해 주세요. 없는 항목은 빈 문자열로 두세요: {"name":"제품명","quantity":"용량/호수","expiryDate":"YYYY-MM-DD 또는 빈문자열","ingredientsSummary":"주요 성분/특징 1~2줄 요약"}' },
+                                { inlineData: { mimeType: mime, data: b64 } }
+                            ]}],
+                            generationConfig: { responseMimeType: 'application/json' }
+                        })
+                    });
+                    d = await res.json();
+                    if (res.ok) break;
+                    lastErr = d?.error?.message || `HTTP ${res.status}`;
+                    triedLogs.push(`${model}(${res.status})`);
+                    if (res.status !== 429 && res.status !== 404) break;
+                }
+
+                if (!res || !res.ok) {
+                    statusEl.innerHTML = `<b>모든 무료 모델 한도 초과 또는 오류</b><br><span class="text-[11px] text-slate-500">시도: ${triedLogs.join(', ')}</span><br><span class="text-[11px] text-rose-600">${lastErr}</span>`;
+                    showToast('API 한도 초과로 인식에 실패했어요.');
+                    return;
+                }
+
+                const parts = d?.candidates?.[0]?.content?.parts || [];
+                const rawText = parts
+                    .filter(part => part.text && !part.thought)
+                    .map(part => part.text)
+                    .join('\n')
+                    .trim();
+                const cleaned = rawText.replace(/```json\s*|```\s*/gi, '').trim();
+                const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+                let p = {};
+                try {
+                    const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : cleaned);
+                    p = Array.isArray(parsed) ? (parsed[0] || {}) : parsed;
+                } catch (parseErr) {
+                    p = {};
+                }
+
+                const hasData = p.name || p.quantity || p.expiryDate || p.ingredientsSummary;
+                if (!hasData) {
+                    statusEl.textContent = '글자를 잘 읽지 못했어요. 제품명이나 성분표가 밝고 선명하게 보이게 다시 찍어 주세요!';
+                    showToast('인식된 정보가 없습니다. 다시 촬영해 주세요.');
+                    return;
+                }
+
+                closeBarcodeScanner();
+                if (document.getElementById('addFormContainer').classList.contains('hidden')) toggleAddForm();
+                if (p.name) document.getElementById('inputName').value = p.name;
+                if (p.quantity) document.getElementById('inputQuantity').value = p.quantity;
+                if (p.expiryDate && /^\d{4}-\d{2}-\d{2}$/.test(p.expiryDate)) document.getElementById('inputExpiry').value = p.expiryDate;
+                if (p.ingredientsSummary) document.getElementById('inputNotes').value = p.ingredientsSummary;
+                showToast('사진 정보를 자동으로 입력했어요!');
+            } catch (err) {
+                statusEl.textContent = `인식에 실패했어요 (${err.message}). 다시 촬영해 주세요.`;
+            } finally {
+                e.target.value = '';
+            }
+        }
+
+        async function loadSnapshotList() {
+            const c = document.getElementById('snapshotListContainer');
+            if (!c) return;
+            const base = getBackupBaseEndpoint();
+            const render = (keys, label) => {
+                c.innerHTML = keys.length ? keys.map(k => `<div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/70"><span class="text-[11px] font-semibold text-slate-700">${formatSnapshotLabel(k)} <span class="text-[9px] text-slate-400">(${label})</span></span><button onclick="restoreSnapshot('${k}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">복구</button></div>`).join('') : `<p class="text-[11px] text-slate-400 text-center py-2">저장된 백업이 없어요.</p>`;
+            };
+            if (!base) {
+                const snaps = pruneLocalSnapshots(getLocalSnapshots());
+                localStorage.setItem(LOCAL_SNAPSHOTS_KEY, JSON.stringify(snaps));
+                render(Object.keys(snaps).sort().reverse(), '폰 로컬');
+                return;
+            }
+            try {
+                const res = await fetch(`${base}.json?shallow=true`);
+                const obj = await res.json();
+                render(obj ? Object.keys(obj).sort().reverse() : [], '클라우드');
+            } catch (e) {
+                render([], '클라우드');
+            }
+        }
+
+        async function restoreSnapshot(key) {
+            const base = getBackupBaseEndpoint();
+            let data = null;
+            if (base) {
+                try { const res = await fetch(`${base}/${key}.json`); data = await res.json(); } catch (e) {}
+            } else {
+                data = getLocalSnapshots()[key] || null;
+            }
+            if (!data) { showToast('백업 데이터를 찾지 못했어요.'); return; }
+            applyBackupPayload(data);
+            await pushToCloud();
+            showToast(`${formatSnapshotLabel(key)} 시점으로 복구했어요!`);
+        }
+
+        function exportBackupFile() {
+            const blob = new Blob([JSON.stringify(buildBackupPayload(), null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `my_powderroom_backup_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('백업 파일(.json)을 저장했어요!');
+        }
+
+        function importBackupFile(e) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const r = new FileReader();
+            r.onload = async () => {
+                try {
+                    if (!applyBackupPayload(JSON.parse(r.result))) throw new Error();
+                    await pushToCloud();
+                    showToast('파일에서 복원했어요!');
+                } catch (err) { showToast('올바른 백업 파일이 아닙니다.'); }
+            };
+            r.readAsText(file);
+            e.target.value = '';
+        }
+
+        // --- 엑셀(CSV) 내보내기 · 템플릿 · 일괄 업로드 ---
+        function csvEscape(val) {
+            const s = String(val ?? '');
+            return `"${s.replace(/"/g, '""')}"`;
+        }
+
+        function triggerCsvDownload(filename, rows) {
+            const csv = '\uFEFF' + rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function ratingToLabel(r) {
+            if (r === 'heart') return '인생템';
+            if (r === 'thumb') return '좋아요';
+            if (r === 'dislike') return '비추천';
+            return '미평가';
+        }
+
+        function labelToRating(label) {
+            const l = (label || '').trim();
+            if (l.includes('인생') || l.includes('최애') || l === 'heart') return 'heart';
+            if (l.includes('좋아') || l.includes('맛있') || l === 'thumb') return 'thumb';
+            if (l.includes('비추천') || l === 'dislike') return 'dislike';
+            return 'none';
+        }
+
+        function exportToExcelCsv() {
+            const header = ['제품명', '용량/호수', '보관위치', '아이콘', '사용기한(YYYY-MM-DD)', '만족도', '성분/메모'];
+            const rows = [header, ...ingredients.map(i => [
+                i.name, i.quantity, i.location, i.emoji, i.expiry, ratingToLabel(i.rating), i.notes || ''
+            ])];
+            triggerCsvDownload(`my_powderroom_list_${new Date().toISOString().split('T')[0]}.csv`, rows);
+            showToast('엑셀(CSV) 파일로 저장했어요!');
+        }
+
+        function downloadExcelTemplate() {
+            const header = ['제품명', '용량/호수', '보관위치', '아이콘', '사용기한(YYYY-MM-DD)', '만족도', '성분/메모'];
+            const samples = [
+                ['히알루론산 수분크림', '50ml', '화장대', '🧴', getDateOffset(90), '인생템', '건성 추천'],
+                ['벨벳 립틴트', '3.5g', '파우치', '💄', getDateOffset(180), '좋아요', '03호 MLBB']
+            ];
+            triggerCsvDownload('my_powderroom_template.csv', [header, ...samples]);
+            showToast('엑셀 템플릿을 다운로드했어요!');
+        }
+
+        function parseCsvLine(line) {
+            const out = [];
+            let cur = '', inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (ch === '"') {
+                    if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+                    else inQuotes = !inQuotes;
+                } else if (ch === ',' && !inQuotes) {
+                    out.push(cur); cur = '';
+                } else {
+                    cur += ch;
+                }
+            }
+            out.push(cur);
+            return out;
+        }
+
+        function importFromExcelCsv(e) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = async () => {
+                try {
+                    const text = String(reader.result || '').replace(/^\uFEFF/, '');
+                    const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+                    if (lines.length < 2) { showToast('추가할 데이터가 없습니다.'); return; }
+
+                    let added = 0;
+                    for (let i = 1; i < lines.length; i++) {
+                        const cols = parseCsvLine(lines[i]);
+                        const name = (cols[0] || '').trim();
+                        if (!name) continue;
+                        const quantity = (cols[1] || '1개').trim();
+                        const location = (cols[2] || '화장대').trim();
+                        const emoji = (cols[3] || '🧴').trim();
+                        const expiry = /^\d{4}-\d{2}-\d{2}$/.test((cols[4] || '').trim()) ? cols[4].trim() : getDateOffset(90);
+                        const rating = labelToRating(cols[5]);
+                        const notes = (cols[6] || '').trim();
+
+                        if (!COMPARTMENTS.some(c => c.id === location)) {
+                            COMPARTMENTS.push({ id: location, name: location, icon: '📍', desc: '엑셀 추가 구역' });
+                        }
+                        ingredients.push({
+                            id: `${Date.now()}_${i}`,
+                            name, quantity, location, emoji, expiry, rating, notes
+                        });
+                        syncTasteHistory(name, emoji, rating);
+                        added++;
+                    }
+                    saveToStorage();
+                    renderLocationControls();
+                    renderApp();
+                    await pushToCloud();
+                    showToast(`엑셀에서 ${added}개 뷰티템을 추가했어요!`);
+                } catch (err) {
+                    showToast('엑셀(CSV) 파일 형식을 확인해 주세요.');
+                }
+            };
+            reader.readAsText(file, 'utf-8');
+            e.target.value = '';
+        }
+
+        async function pushToCloud() {
+            const ep = getCloudEndpoint();
+            if (!ep) return;
+            try { await fetch(ep, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(buildBackupPayload()) }); } catch (e) {}
+        }
+
+        async function pullFromCloud(silent = true) {
+            const ep = getCloudEndpoint();
+            if (!ep) return;
+            try {
+                const res = await fetch(ep);
+                const data = await res.json();
+                if (data) applyBackupPayload(data);
+                if (!silent) showToast('클라우드 동기화 완료!');
+            } catch (e) {}
+        }
+
+        async function saveCloudDbUrl() {
+            const v = document.getElementById('cloudDbUrlInput').value.trim().replace(/\/+$/, '');
+            if (v) localStorage.setItem('my_fridge_cloud_db_url', v); else localStorage.removeItem('my_fridge_cloud_db_url');
+            updateApiKeyIndicator();
+            startCloudSync();
+            if (v) { await pushToCloud(); await createSnapshotBackup(true); showToast('클라우드 연결 및 동기화 완료!'); }
+            loadSnapshotList();
+        }
+        function clearCloudDbUrl() {
+            localStorage.removeItem('my_fridge_cloud_db_url');
+            document.getElementById('cloudDbUrlInput').value = '';
+            if (cloudSyncTimer) clearInterval(cloudSyncTimer);
+            updateApiKeyIndicator();
+            loadSnapshotList();
+            showToast('폰 로컬 저장 모드로 전환했어요.');
+        }
+        function startCloudSync() {
+            if (cloudSyncTimer) clearInterval(cloudSyncTimer);
+            if (!getCloudEndpoint()) return;
+            pullFromCloud(true);
+            cloudSyncTimer = setInterval(() => { pullFromCloud(true); createSnapshotBackup(false); }, 5000);
+        }
+
+        async function resetAllFridgeData() {
+            ingredients = [];
+            tasteHistory = [];
+            watchItems = [];
+            wishItems = [];
+            COMPARTMENTS = [...DEFAULT_COMPARTMENTS];
+            PRODUCT_CATEGORIES = [...DEFAULT_CATEGORIES];
+            saveToStorage();
+            renderLocationControls();
+            renderCategoryControls();
+            renderApp();
+            renderWatchList();
+            renderWishList();
+            document.getElementById('resetConfirmBox').classList.add('hidden');
+            closeOptionsModal();
+            showToast('파우더룸을 초기화했어요.');
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            updateApiKeyIndicator();
+            renderLocationControls();
+            renderCategoryControls();
+            renderApp();
+            createSnapshotBackup(false);
+            startCloudSync();
+        });
+    </script>
+</body>
+</html>
